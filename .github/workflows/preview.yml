@@ -69,5 +69,5 @@ jobs:
         if: always()
         with:
           name: preview-test-results
-          path: test-results/
+          path: test-results/preview/
           if-no-files-found: ignore
