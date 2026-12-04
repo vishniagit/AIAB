@@ -1,0 +1,5 @@
+# Онлайн-контур для приёмки
+Публичный демонстрационный frontend на GitHub Pages: https://vishniagit.github.io/AIAB/ (адрес действует только после включения Pages и успешного деплоя).
+Настройки репозитория: https://github.com/vishniagit/AIAB/settings/pages — Build and deployment → Source → GitHub Actions. Если первый deploy был заблокирован отсутствием активации, запустите Publish AIAB online test site из Actions или повторите только неуспешный job. GitHub требует эту административную настройку вне стандартного GITHUB_TOKEN.
+Workflow .github/workflows/pages.yml собирает тот же frontend с basePath /AIAB, отключает отправку заявок на этапе сборки и проверяет все маршруты и интерактивность Playwright. Только прошедший проверки artifact передаётся официальному actions/deploy-pages. Затем проверяются публичные HTTPS-страницы и SOURCE_COMMIT.txt.
+Онлайн-контур доступен публично, noindex/robots не заменяют контроль доступа. Не используйте реальные персональные данные, секреты и конфиденциальную информацию. Серверное приложение Next.js, PostgreSQL и Docker не изменены; Pages не заменяет production-сервер.

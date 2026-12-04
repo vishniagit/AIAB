@@ -1,0 +1,93 @@
+name: Publish AIAB online test site
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'preview/server.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.pages.config.ts'
+      - 'tests/pages-preview/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aiab-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: https://vishniagit.github.io/AIAB/
+      ALLOW_INDEXING: "false"
+      CONTACT_ENABLED: "false"
+      NEXT_PUBLIC_AIAB_STATIC_PREVIEW: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Build actual frontend for /AIAB/ in isolated checkout
+        run: |
+          rm -rf src/app/api
+          rm -f src/app/robots.ts src/app/sitemap.ts
+          mkdir -p public
+          printf 'User-agent: *\nDisallow: /\n' > public/robots.txt
+          cat > next.config.ts <<'EOF'
+          import type {NextConfig} from 'next';
+          const config:NextConfig={output:'export',basePath:'/AIAB',trailingSlash:true,images:{unoptimized:true},reactStrictMode:true};
+          export default config;
+          EOF
+          npm run build
+          touch out/.nojekyll
+          printf '%s\n' "$GITHUB_SHA" > out/SOURCE_COMMIT.txt
+          mkdir -p pages-preview-dist/site/AIAB
+          cp -a out/. pages-preview-dist/site/AIAB/
+          cp preview/server.mjs pages-preview-dist/server.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the actual static subpath build
+        run: npx playwright test --config playwright.pages.config.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pages-test-results
+          path: test-results/pages-preview/
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Confirm Pages publishing is enabled
+        uses: actions/configure-pages@v5
+      - name: Publish verified artifact
+        id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Check published site over HTTPS
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          test -n "$URL"
+          base="${URL%/}"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$base/" -o /tmp/aiab-page.html
+          grep -q 'AIAB' /tmp/aiab-page.html
+          for path in architecture tools assessment calculator builder; do
+            curl --fail --silent --show-error --retry 3 "$base/$path/" -o /dev/null
+          done
+          test "$(curl --fail --silent --show-error "$base/SOURCE_COMMIT.txt")" = "$GITHUB_SHA"
