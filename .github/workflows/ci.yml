@@ -1,0 +1,61 @@
+name: Validate AIAB
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: aiab
+          POSTGRES_PASSWORD: ci_test_only
+          POSTGRES_DB: aiab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aiab -d aiab"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SITE_URL: http://127.0.0.1:3000
+      ALLOW_INDEXING: "false"
+      DATABASE_URL: postgresql://aiab:ci_test_only@127.0.0.1:5432/aiab
+      CONTACT_ENABLED: "true"
+      CONTACT_OPERATOR: Synthetic CI fixture
+      CONTACT_POLICY_URL: https://example.invalid/privacy
+      CONTACT_POLICY_VERSION: ci-test-only
+      CONTACT_RATE_SECRET: ci-fixture-not-a-production-secret-0000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Resolve lockfile if not yet committed
+        run: if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-lockfile
+          path: package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Prepare synthetic test database
+        run: node --input-type=module -e "import pg from 'pg'; import {readFileSync} from 'node:fs'; const pool=new pg.Pool({connectionString:process.env.DATABASE_URL}); await pool.query(readFileSync('db/001_contact.sql','utf8')); await pool.end()"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore

@@ -1,0 +1,42 @@
+services:
+  web:
+    build:
+      context: .
+      target: runner
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:3000}
+        ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file: .env
+    init: true
+  db:
+    image: postgres:17
+    profiles: ["contact"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aiab
+      POSTGRES_USER: aiab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - contact_db:/var/lib/postgresql/data
+      - ./db/001_contact.sql:/docker-entrypoint-initdb.d/001_contact.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiab -d aiab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  notify:
+    profiles: ["contact"]
+    build:
+      context: .
+      target: worker
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+volumes:
+  contact_db:
