@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {calculateROI,defaultROI} from '../src/lib/roi.mjs';
+test('worked example',()=>{const r=calculateROI(defaultROI);assert.equal(r.hours,400);assert.equal(r.reviewHours,40);assert.equal(r.savedHours,200);assert.equal(r.realized,150000);assert.equal(r.monthlyCost,60000);assert.equal(r.net,90000);assert.equal(r.roi,170);assert.equal(r.annualNet,680000);assert.equal(r.cumulative[0].value,-400000);assert.equal(r.cumulative[12].value,680000);assert.equal(r.cumulative[12].cost,1120000);assert.equal(r.payback,400000/90000)});
+test('zero investment',()=>{const r=calculateROI({...defaultROI,implementation:0});assert.equal(r.roi,null);assert.equal(r.payback,0)});
+test('no payback',()=>{assert.equal(calculateROI({...defaultROI,realization:0}).payback,null);assert.equal(calculateROI({...defaultROI,aiCost:120000}).payback,null)});
+test('extra review increases workload',()=>{assert.ok(calculateROI({...defaultROI,reviewMinutes:20}).savedHours<0)});
+test('reject invalid',()=>{for(const bad of [{automation:101},{operations:-1},{minutes:NaN},{realization:Infinity}])assert.throws(()=>calculateROI({...defaultROI,...bad}),RangeError)});
