@@ -5,7 +5,7 @@ const rows: [string,string,string,string,string,string,Tool['api'],Tool['local']
 ['gemini','Google Gemini','Ассистенты','https://ai.google.dev/','Мультимодальные задачи и интеграции с моделями','Документы и аналитика','yes','no','cloud','Коммерческие API и сервисы'],
 ['copilot','Microsoft Copilot','Ассистенты','https://www.microsoft.com/microsoft-365/copilot','Работа с офисными процессами и корпоративным контентом','Документы и аналитика','check','no','cloud','Зависит от продукта и подписки'],
 ['perplexity','Perplexity','Исследования','https://www.perplexity.ai/','Поиск информации и подготовка исследовательских обзоров','Поиск','yes','no','cloud','Коммерческий сервис'],
-['notebooklm','NotebookLM','Исследования','https://notebooklm.google/','Работа с набором источников и заметками','Поиск','check','no','cloud','Условия зависят от редакции'],
+['notebooklm','Gemini Notebook (NotebookLM)','Исследования','https://notebooklm.google/','Работа с набором источников и заметками','Поиск','check','no','cloud','Условия зависят от редакции'],
 ['cursor','Cursor','Разработка','https://cursor.com/','IDE с AI-поддержкой разработки','Код','check','no','cloud','Коммерческий продукт'],
 ['codex','Codex','Разработка','https://openai.com/codex/','Агент разработки, изменения кода и проверка задач','Код','check','check','depends','Условия подписки/API'],
 ['claude-code','Claude Code','Разработка','https://www.anthropic.com/claude-code','Терминальный агент для программирования','Код','check','check','depends','Коммерческий продукт'],
@@ -34,6 +34,6 @@ const rows: [string,string,string,string,string,string,Tool['api'],Tool['local']
 ['runway','Runway','Видео','https://runwayml.com/','Генерация и преобразование видео','Медиа','yes','no','cloud','Коммерческий сервис']
 ];
 export const tools:Tool[]=rows.map(([slug,name,category,url,description,task,api,local,data,license])=>({slug,name,category,url,description,task,api,local,data,license}));
-export const verifiedToolSources:Record<string,string>={mistral:'https://docs.mistral.ai/inference',n8n:'https://docs.n8n.io/',qdrant:'https://qdrant.tech/documentation/embeddings/ollama/',ollama:'https://qdrant.tech/documentation/embeddings/ollama/'};
+export const verifiedToolSources:Record<string,string>={"mistral":"https://docs.mistral.ai/inference","n8n":"https://docs.n8n.io/","qdrant":"https://qdrant.tech/documentation/embeddings/ollama/","chatgpt":"https://developers.openai.com/api/docs/guides/your-data","claude":"https://platform.claude.com/docs/en/intro","gemini":"https://aistudio.google.com/docs/available-regions","copilot":"https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-privacy","perplexity":"https://docs.perplexity.ai/docs/getting-started/overview","notebooklm":"https://support.google.com/gemininotebook/answer/17004255?hl=ru","cursor":"https://trust.cursor.com/faq?s=d662549xin8in5bi4cdaxa","github-copilot":"https://docs.github.com/en/copilot/get-started/about-github-copilot","claude-code":"https://code.claude.com/docs/en/overview","deepseek":"https://api-docs.deepseek.com/","ollama":"https://ollama.com/library"};
 export const availability={yes:'Предусмотрено',no:'Не основной режим',check:'Уточнить по редакции'} as const;
 export const dataLabels={local:'Возможен локальный контур',cloud:'Внешний сервис',depends:'Зависит от конфигурации'} as const;

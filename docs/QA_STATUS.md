@@ -4,3 +4,5 @@ GitHub Actions run https://github.com/vishniagit/AIAB/actions/runs/47414461615: 
 ## Current changes
 Typography, distinct scenes, architecture controls, WebGL smoke tests, compatible dependency fix and strict audit gate added; current run not yet verified. Freeze job commits only dependency lock tested by successful quality job, no force push. Build/test evidence must be updated after run.
 Remaining production gates: approved legal operator/policy/domain and deployment, SMTP delivery, real CRM/AI adapters where required, vendor contract/region/price verification, comprehensive accessibility/visual and real device performance acceptance. No guaranteed commercial results. Original full prompt remains in local initial archive; this remote version implements requirements through structured code and docs.
+
+Run 47415471730 stopped at the strict dependency audit: nodemailer ^7 affected; compatible fix cannot cross major. Explicitly pinned to 10.6.3 (npm's recommended patched version). Added mail transport file/URL access restrictions; full rerun required. https://github.com/vishniagit/AIAB/actions/runs/47415471730
