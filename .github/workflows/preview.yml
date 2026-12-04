@@ -1,0 +1,73 @@
+name: Build portable test contour
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'preview/**'
+      - '.github/workflows/preview.yml'
+      - 'src/**'
+      - 'package-lock.json'
+      - 'package.json'
+      - 'tests/e2e/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      SITE_URL: http://127.0.0.1:4173
+      ALLOW_INDEXING: "false"
+      CONTACT_ENABLED: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Build static preview in isolated checkout
+        run: |
+          rm -rf src/app/api
+          rm -f src/app/robots.ts src/app/sitemap.ts
+          printf 'User-agent: *\nDisallow: /\n' > public/robots.txt
+          cat > next.config.ts <<'EOF'
+          import type {NextConfig} from 'next';
+          const config:NextConfig={output:'export',trailingSlash:true,images:{unoptimized:true},reactStrictMode:true};
+          export default config;
+          EOF
+          npm run build
+          mkdir -p preview-dist/site
+          cp -a out/. preview-dist/site/
+          cp preview/server.mjs preview/start-preview.cmd preview/start-preview.sh preview/README.txt preview-dist/
+          printf '%s\n' "$GITHUB_SHA" > preview-dist/SOURCE_COMMIT.txt
+          # Preview health deliberately reports mode, unlike the production API.
+          sed -i "s/{status:'ok',service:'aiab'}/{status:'ok',service:'aiab',mode:'static-preview'}/" tests/e2e/site.spec.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Test real exported frontend and local preview server
+        run: npx playwright test --config tests/e2e/preview.config.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AIAB-test-contour
+          path: preview-dist/
+      - name: Add verified official portable Node.js for Windows x64
+        run: |
+          version=$(node -p process.version)
+          mkdir -p preview-dist/runtime
+          curl --fail --location --retry 2 -o preview-dist/runtime/node.exe "https://nodejs.org/dist/$version/win-x64/node.exe"
+          curl --fail --location --retry 2 -o /tmp/node-shasums.txt "https://nodejs.org/dist/$version/SHASUMS256.txt"
+          checksum=$(awk '$2=="win-x64/node.exe"{print $1}' /tmp/node-shasums.txt)
+          test -n "$checksum"
+          printf '%s  %s\n' "$checksum" preview-dist/runtime/node.exe | sha256sum --check
+          curl --fail --location --retry 2 -o preview-dist/runtime/LICENSE "https://nodejs.org/dist/$version/LICENSE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AIAB-test-contour-Windows-x64
+          path: preview-dist/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preview-test-results
+          path: test-results/
+          if-no-files-found: ignore
