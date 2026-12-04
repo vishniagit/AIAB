@@ -1,0 +1,2 @@
+import Link from 'next/link';import CoreScene from '@/components/three/CoreScene';
+export default function PageIntro({index,title,description,variant}:{index:string;title:string;description:string;variant?:string}){return <section className={'shell intro '+(variant?'split':'')}><div><Link className="eyebrow" href="/">AIAB / ГЛАВНАЯ ↗</Link><p className="mono">{index}</p><h1>{title}</h1><p className="lead">{description}</p></div>{variant&&<CoreScene variant={variant}/>}</section>}

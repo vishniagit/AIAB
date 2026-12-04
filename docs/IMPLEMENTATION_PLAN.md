@@ -1,0 +1,2 @@
+# Implementation plan
+0 Brief, sources and rules; 1 design tokens; 2 routing/header/footer; 3 home 11 sections and 3D; 4 all business/content routes; 5 AI Lab catalog/assessment/ROI/builder/agents; 6 sources and original content; 7 contact persistence and controls; 8 performance/accessibility/SEO; 9 unit/build/Playwright; 10 Linux deployment. QA gates must be evidenced, not assumed. Keep all unverified vendor terms explicitly marked.

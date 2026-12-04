@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import {navigation} from '@/data/navigation';
+export default function Footer(){return <footer className="footer"><div className="shell"><div className="footer-grid"><div><p className="eyebrow">ARCHITECTURE OF INTELLIGENCE</p><div className="footer-mark">AIAB.</div><p>Проектируем архитектуру интеллектуального бизнеса.</p></div>{navigation.map(g=><div key={g.name}><h3>{g.name}</h3>{g.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</div>)}</div><div className="footer-bottom"><span>AIAB / 2026</span><Link href="/privacy">Конфиденциальность</Link><span>Пилотная версия</span></div></div></footer>}
