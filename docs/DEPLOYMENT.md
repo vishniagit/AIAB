@@ -4,7 +4,7 @@
 Node 22 or Docker Engine + Compose v2; verified build, committed package-lock.json, successful CI and visual acceptance required. Never enable public indexing or contact in an unreviewed deployment. No real credentials in Git.
 
 ## First installation
-Clone the repository. Run npm install to generate the lock if still absent, npm test, npm run typecheck, npm run build and npm run e2e (install Playwright Chromium with npx playwright install --with-deps chromium). Commit the resolved lockfile after successful checks. Later installations use npm ci.
+Clone the repository. The tested package-lock.json is committed. Run npm ci, npm test, npm run typecheck, npm run build and npm run e2e (install Playwright Chromium with npx playwright install --with-deps chromium). Use npm ci for reproducible installations. Dependency updates require a new audit and complete validation.
 
 Copy .env.example to .env (chmod 600), set SITE_URL to your approved domain, leave ALLOW_INDEXING=false and CONTACT_ENABLED=false initially. Run docker compose up -d --build web. Verify docker compose ps and curl -f http://127.0.0.1:3000/api/health. Bind to loopback; configure Nginx reverse proxy, real domain and HTTPS certificate. The Nginx template uses an invalid example domain intentionally. Replace it, configure TLS and redirect HTTP to HTTPS. Test nginx -t before reload.
 

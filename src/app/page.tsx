@@ -1,4 +1,6 @@
+import type {Metadata} from 'next';
 import Link from 'next/link';
+export const metadata:Metadata={alternates:{canonical:'/'}};
 import CoreScene from '@/components/three/CoreScene';
 import {layers,departments,services,methodology} from '@/data/content';
 const problems=['Данные и системы существуют раздельно','Рутинные операции отнимают время экспертов','Отчётность требует ручного сбора','AI-инструменты используются без общей стратегии','Риски передачи корпоративных данных не управляются','Экономический эффект не измеряется'];
