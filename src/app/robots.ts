@@ -1,0 +1,1 @@
+import type {MetadataRoute} from 'next';export default function robots():MetadataRoute.Robots{const enabled=process.env.ALLOW_INDEXING==='true'&&!!process.env.SITE_URL;return {rules:{userAgent:'*',allow:enabled?'/':undefined,disallow:enabled?'/api/':'/'},...(enabled?{sitemap:new URL('/sitemap.xml',process.env.SITE_URL).href}:{})}}

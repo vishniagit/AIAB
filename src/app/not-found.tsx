@@ -1,0 +1,1 @@
+import Link from 'next/link';export default function NotFound(){return <section className="shell intro"><p className="mono">404 / AIAB</p><h1>Страница не найдена.</h1><p className="lead">Перейдите на главную или откройте меню.</p><Link className="cta" href="/">На главную ↗</Link></section>}
