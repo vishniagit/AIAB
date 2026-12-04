@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function Breadcrumbs({section,title}:{section?:{href:string;label:string};title:string}){return <nav className="breadcrumbs" aria-label="Хлебные крошки"><Link href="/">Главная</Link><span aria-hidden="true">/</span>{section&&<><Link href={section.href}>{section.label}</Link><span aria-hidden="true">/</span></>}<span aria-current="page">{title}</span></nav>}

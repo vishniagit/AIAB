@@ -33,13 +33,28 @@ jobs:
       CONTACT_POLICY_VERSION: ci-test-only
       CONTACT_RATE_SECRET: ci-fixture-not-a-production-secret-0000
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Resolve lockfile if not yet committed
         run: if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
-      - uses: actions/upload-artifact@v4
+      - name: Audit resolved dependencies and apply compatible fixes
+        run: |
+          npm audit --json > npm-audit-before.json || true
+          node scripts/audit-summary.mjs npm-audit-before.json
+          if ! npm audit --audit-level=high; then
+            npm audit fix --package-lock-only --ignore-scripts || true
+          fi
+          npm audit --json > npm-audit.json || true
+          node scripts/audit-summary.mjs npm-audit.json --strict
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: security-audit
+          path: npm-audit*.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
         with:
           name: dependency-lockfile
           path: package-lock.json
@@ -51,7 +66,7 @@ jobs:
         run: node --input-type=module -e "import pg from 'pg'; import {readFileSync} from 'node:fs'; const pool=new pg.Pool({connectionString:process.env.DATABASE_URL}); await pool.query(readFileSync('db/001_contact.sql','utf8')); await pool.end()"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playwright-results
@@ -59,3 +74,28 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  freeze-dependencies:
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: dependency-lockfile
+          path: .ci-lock
+      - name: Commit only the tested dependency lock, without force
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));const l=JSON.parse(fs.readFileSync('.ci-lock/package-lock.json'));if(p.name!==l.name||p.version!==l.version)throw Error('Lock metadata mismatch');for(const k of ['dependencies','devDependencies']){for(const [n,v] of Object.entries(p[k]||{}))if(l.packages[''][k]?.[n]!==v)throw Error('Lock mismatch: '+n)}"
+          cp .ci-lock/package-lock.json package-lock.json
+          git add package-lock.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: freeze tested npm dependency lock"
+          git push origin HEAD:main
