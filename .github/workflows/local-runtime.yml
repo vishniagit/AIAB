@@ -1,0 +1,36 @@
+name: Prepare offline Linux runtime
+on:
+  push:
+    branches: [local-runtime-20261204]
+    paths: ['.github/workflows/local-runtime.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 41b6e2f4e29d2af5cade66fa5a7227bca530d90d
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install exact locked dependencies
+        run: npm ci --no-fund --no-audit
+      - name: Package source and installed modules
+        run: |
+          git ls-files -z > /tmp/aiab-files
+          tar -czf /tmp/aiab-runtime-linux-x64.tar.gz --null -T /tmp/aiab-files node_modules
+          cd /tmp
+          sha256sum aiab-runtime-linux-x64.tar.gz > aiab-runtime-linux-x64.sha256
+          du -h aiab-runtime-linux-x64.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aiab-runtime-linux-x64
+          path: |
+            /tmp/aiab-runtime-linux-x64.tar.gz
+            /tmp/aiab-runtime-linux-x64.sha256
+          compression-level: 0
+          retention-days: 3
