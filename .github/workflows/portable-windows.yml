@@ -1,0 +1,84 @@
+name: Package verified preview for Windows
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/portable-windows.yml'
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Run ID of a tested portable preview
+        required: true
+        default: "47417831355"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v7
+        with:
+          name: AIAB-test-contour
+          path: preview-dist
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run || '47417831355' }}
+      - name: Download and verify official portable Node
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (node -p process.version).Trim()
+          $archive = "node-$version-win-x64.zip"
+          $dir = Join-Path $env:RUNNER_TEMP 'node-portable'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $zip = Join-Path $dir $archive
+          $sums = Join-Path $dir 'SHASUMS256.txt'
+          Invoke-WebRequest "https://nodejs.org/dist/$version/$archive" -OutFile $zip
+          Invoke-WebRequest "https://nodejs.org/dist/$version/SHASUMS256.txt" -OutFile $sums
+          $line = Get-Content $sums | Where-Object { ($_ -split '\s+')[1] -eq $archive } | Select-Object -First 1
+          if (-not $line) { throw 'Checksum missing' }
+          $expected = ($line -split '\s+')[0]
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+          Expand-Archive $zip -DestinationPath $dir -Force
+          $source = Join-Path $dir "node-$version-win-x64"
+          New-Item -ItemType Directory -Force preview-dist/runtime | Out-Null
+          Copy-Item (Join-Path $source 'node.exe') preview-dist/runtime/node.exe
+          Copy-Item (Join-Path $source 'LICENSE') preview-dist/runtime/LICENSE
+          & ./preview-dist/runtime/node.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Node runtime failed' }
+      - name: Test portable preview on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Resolve-Path preview-dist).Path
+          $node = Join-Path $root 'runtime/node.exe'
+          $env:PORT = '4173'
+          $proc = Start-Process -FilePath $node -ArgumentList 'server.mjs' -WorkingDirectory $root -PassThru -NoNewWindow
+          try {
+            $ok = $false
+            for ($i=0; $i -lt 30; $i++) {
+              try {
+                $health = Invoke-RestMethod 'http://127.0.0.1:4173/api/health'
+                if ($health.mode -eq 'static-preview') { $ok = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $ok) { throw 'Preview server failed' }
+            foreach ($path in @('/','/architecture/','/calculator/','/builder/','/tools/')) {
+              $response = Invoke-WebRequest ("http://127.0.0.1:4173"+$path)
+              if ($response.StatusCode -ne 200) { throw "Failed: $path" }
+            }
+            $config = Invoke-RestMethod 'http://127.0.0.1:4173/api/contact'
+            if ($config.enabled) { throw 'Contact must be disabled' }
+            Write-Host "Portable Windows preview passed; source $(Get-Content (Join-Path $root 'SOURCE_COMMIT.txt'))"
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AIAB-test-contour-Windows-x64
+          path: preview-dist/

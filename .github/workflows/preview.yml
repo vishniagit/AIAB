@@ -55,12 +55,15 @@ jobs:
         run: |
           version=$(node -p process.version)
           mkdir -p preview-dist/runtime
-          curl --fail --location --retry 2 -o preview-dist/runtime/node.exe "https://nodejs.org/dist/$version/win-x64/node.exe"
+          archive="node-$version-win-x64.zip"
+          curl --fail --location --retry 2 -o "/tmp/$archive" "https://nodejs.org/dist/$version/$archive"
           curl --fail --location --retry 2 -o /tmp/node-shasums.txt "https://nodejs.org/dist/$version/SHASUMS256.txt"
-          checksum=$(awk '$2=="win-x64/node.exe"{print $1}' /tmp/node-shasums.txt)
+          checksum=$(awk -v name="$archive" '$2==name{print $1}' /tmp/node-shasums.txt)
           test -n "$checksum"
-          printf '%s  %s\n' "$checksum" preview-dist/runtime/node.exe | sha256sum --check
-          curl --fail --location --retry 2 -o preview-dist/runtime/LICENSE "https://nodejs.org/dist/$version/LICENSE"
+          printf '%s  %s\n' "$checksum" "/tmp/$archive" | sha256sum --check
+          unzip -p "/tmp/$archive" "node-$version-win-x64/node.exe" > preview-dist/runtime/node.exe
+          unzip -p "/tmp/$archive" "node-$version-win-x64/LICENSE" > preview-dist/runtime/LICENSE
+          test -s preview-dist/runtime/node.exe && test -s preview-dist/runtime/LICENSE
       - uses: actions/upload-artifact@v7
         with:
           name: AIAB-test-contour-Windows-x64
